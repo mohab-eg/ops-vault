@@ -135,7 +135,18 @@ const I18N = {
     resetPw: "New password",
     promptReset: u => `New password for ${u}:`,
     resetDone: "Changed. They'll be asked to change it at first login.",
-    needUserFields: "The ID and initial password are required.",
+    needUserFields: "The ID is required.",
+    codeHint: "Send this code to the person once. They use it with their ID to set their own password. It works once and expires in 14 days.",
+    firstTime: "First time here? Use your code",
+    enrollTitle: "First time here",
+    enrollIntro: "Type the ID the admin gave you, the one-time code they sent you, and choose your password.",
+    codeLabel: "One-time code",
+    enrollBtn: "Set password and sign in",
+    enrollFail: "That code is wrong or already used. Ask the admin for a new one.",
+    backToLogin: "Back to sign in",
+    codeCopy: "Code",
+    newCode: "New code",
+    adminBtn: "Admin",
     langBtn: "عربي"
   },
   ar: {
@@ -193,7 +204,18 @@ const I18N = {
     resetPw: "باسورد جديد",
     promptReset: u => "باسورد جديد للـ " + u + ":",
     resetDone: "اتغير. هيطلب منه يغيّره أول دخول.",
-    needUserFields: "الـ ID والباسورد المبدئي لازم.",
+    needUserFields: "الـ ID لازم.",
+    codeHint: "ابعت الكود ده للشخص مرة واحدة. بيستخدمه مع الـ ID بتاعه عشان يحط باسورده. بيشتغل مرة واحدة وينتهي بعد ١٤ يوم.",
+    firstTime: "أول مرة تدخل؟ استخدم الكود",
+    enrollTitle: "أول مرة",
+    enrollIntro: "اكتب الـ ID اللي الأدمن إداهولك، والكود اللي بعتهولك، واختار باسوردك.",
+    codeLabel: "الكود",
+    enrollBtn: "حفظ الباسورد ودخول",
+    enrollFail: "الكود غلط أو اتستخدم. اطلب كود جديد من الأدمن.",
+    backToLogin: "رجوع للدخول",
+    codeCopy: "الكود",
+    newCode: "كود جديد",
+    adminBtn: "الإدارة",
     langBtn: "English"
   }
 };
@@ -252,8 +274,10 @@ function renderLogin(err) {
       <input id="p" type="password" autocomplete="current-password" placeholder="••••••••">
       <div class="msg ${err ? "show err" : ""}">${esc(err || "")}</div>
       <button class="btn" id="go" style="width:100%;margin-top:16px">${esc(t("login"))}</button>
+      <button class="linkbtn" id="first">${esc(t("firstTime"))}</button>
     </div>`;
   wireLang(() => renderLogin());
+  app.querySelector("#first").onclick = () => renderEnroll();
   const u = app.querySelector("#u"), p = app.querySelector("#p"), go = app.querySelector("#go");
   const submit = async () => {
     const username = u.value.trim().toLowerCase();
@@ -268,6 +292,45 @@ function renderLogin(err) {
   go.onclick = submit;
   p.onkeydown = e => { if (e.key === "Enter") submit(); };
   u.focus();
+}
+
+/* ---------- first-time enrollment with a one-time code ---------- */
+function renderEnroll(err) {
+  app.innerHTML = `
+    <div class="top"><h1>${esc(t("enrollTitle"))}</h1><span class="sp"></span>${langButton()}</div>
+    <div class="card">
+      <div style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-bottom:4px">${esc(t("enrollIntro"))}</div>
+      <label>${esc(t("username"))}</label>
+      <input id="eu" autocomplete="username" inputmode="text" placeholder="${esc(t("usernamePh"))}">
+      <label>${esc(t("codeLabel"))}</label>
+      <input id="ec" autocapitalize="characters" autocomplete="one-time-code" placeholder="XXXXXXXXXX">
+      <label>${esc(t("newPassword"))}</label>
+      <input id="ep1" type="password" autocomplete="new-password">
+      <label>${esc(t("confirmPassword"))}</label>
+      <input id="ep2" type="password" autocomplete="new-password">
+      <div class="msg ${err ? "show err" : ""}">${esc(err || "")}</div>
+      <button class="btn" id="ego" style="width:100%;margin-top:16px">${esc(t("enrollBtn"))}</button>
+      <button class="linkbtn" id="back">${esc(t("backToLogin"))}</button>
+    </div>`;
+  wireLang(() => renderEnroll());
+  app.querySelector("#back").onclick = () => renderLogin();
+  const card = app.querySelector(".card");
+  app.querySelector("#ego").onclick = async () => {
+    const username = app.querySelector("#eu").value.trim().toLowerCase();
+    const code = app.querySelector("#ec").value.trim().toUpperCase();
+    const p1 = app.querySelector("#ep1").value, p2 = app.querySelector("#ep2").value;
+    if (!username || !code) return msg(card, t("needCreds"));
+    if (p1.length < 8) return msg(card, t("pwShort"));
+    if (p1 !== p2) return msg(card, t("pwMismatch"));
+    const btn = app.querySelector("#ego"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+    const { data, error } = await sb.rpc("enroll", { p_username: username, p_code: code, p_password: p1 });
+    if (error) { btn.disabled = false; btn.textContent = t("enrollBtn"); return msg(card, error.message); }
+    if (data !== true) { btn.disabled = false; btn.textContent = t("enrollBtn"); return msg(card, t("enrollFail")); }
+    const { error: e2 } = await sb.auth.signInWithPassword({ email: username + DOMAIN, password: p1 });
+    btn.disabled = false; btn.textContent = t("enrollBtn");
+    if (e2) return msg(card, t("badCreds"));
+    await boot();
+  };
 }
 
 /* ---------- first login password change ---------- */
@@ -296,7 +359,7 @@ function renderChangePassword() {
     const btn = app.querySelector("#go"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
     const { error } = await sb.auth.updateUser({ password: n1 });
     if (error) { btn.disabled = false; btn.textContent = t("saveEnter"); return msg(card, t("pwFail") + error.message); }
-    const { error: e2 } = await sb.from("profiles").update({ must_change_password: false }).eq("id", state.session.user.id);
+    const { error: e2 } = await sb.rpc("mark_password_set");
     if (e2) { btn.disabled = false; btn.textContent = t("saveEnter"); return msg(card, t("flagFail") + e2.message); }
     await boot();
   };
@@ -314,7 +377,8 @@ window.addEventListener("hashchange", () => { if (state.profile && !state.profil
 
 function shell(inner) {
   // Admin console is hidden until account management is wired up; accounts are handled from the dashboard meanwhile.
-  const admin = "";
+  const admin = (state.profile && state.profile.role === "admin")
+    ? `<button class="btn small ghost" id="adminbtn">${esc(t("adminBtn"))}</button>` : "";
   app.innerHTML = `
     <div class="top">
       <h1>${esc(t("title"))}</h1><span class="sp"></span>
@@ -325,6 +389,8 @@ function shell(inner) {
     ${inner}`;
   wireLang(() => route());
   app.querySelector("#out").onclick = async () => { await sb.auth.signOut(); state.profile = null; renderLogin(); };
+  const ab = app.querySelector("#adminbtn");
+  if (ab) ab.onclick = () => { location.hash = "#/admin"; };
 }
 
 /* ---------- files list ---------- */
@@ -496,9 +562,9 @@ async function renderAdmin() {
         <div><label>${esc(t("idLabel"))}</label><input id="nu" inputmode="numeric" placeholder="12345"></div>
         <div><label>${esc(t("nameLabel"))}</label><input id="nn"></div>
       </div>
-      <label>${esc(t("initialPw"))}</label><input id="np">
       <div class="msg"></div>
       <button class="btn" id="mk" style="width:100%;margin-top:14px">${esc(t("createAccount"))}</button>
+      <div class="hint" id="newcode"></div>
     </div>
     <div class="card">
       <h2>${esc(t("accounts"))}</h2>
@@ -507,28 +573,23 @@ async function renderAdmin() {
     <button class="linkbtn" id="back">${esc(t("back"))}</button>`);
   app.querySelector("#back").onclick = () => { location.hash = "#/files"; };
 
-  const call = async (body) => {
-    const { data: { session } } = await sb.auth.getSession();
-    const res = await fetch(SUPABASE_URL + "/functions/v1/admin-users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token, apikey: SUPABASE_ANON_KEY },
-      body: JSON.stringify(body)
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error || ("HTTP " + res.status));
-    return json;
+  const call = async (fn, body) => {
+    const { data, error } = await sb.rpc(fn, body);
+    if (error) throw new Error(error.message);
+    return data;
   };
 
   const card = app.querySelector(".card");
   app.querySelector("#mk").onclick = async () => {
     const username = app.querySelector("#nu").value.trim().toLowerCase();
     const name = app.querySelector("#nn").value.trim();
-    const pw = app.querySelector("#np").value;
-    if (!username || !pw) return msg(card, t("needUserFields"));
-    try { await call({ action: "create", username, display_name: name, password: pw }); }
+    if (!username) return msg(card, t("needUserFields"));
+    let code;
+    try { code = await call("admin_create_user", { p_username: username, p_name: name }); }
     catch (e) { return msg(card, e.message); }
     msg(card, t("accountCreated"), "ok");
-    app.querySelector("#nu").value = ""; app.querySelector("#nn").value = ""; app.querySelector("#np").value = "";
+    app.querySelector("#newcode").innerHTML = `${esc(t("codeCopy"))} <b style="color:var(--teal);letter-spacing:.12em;font-size:15px">${esc(code)}</b><br>${esc(t("codeHint"))}`;
+    app.querySelector("#nu").value = ""; app.querySelector("#nn").value = "";
     loadUsers();
   };
 
@@ -542,12 +603,18 @@ async function renderAdmin() {
           <div style="font-size:14.5px;font-weight:600">${esc(u.username)} <span class="pill">${esc(u.role)}</span>${u.active ? "" : ` <span class="pill warn">${esc(t("disabled"))}</span>`}</div>
           <div style="font-size:11.5px;color:var(--dim)">${esc(u.display_name || "")}${u.must_change_password ? " · " + esc(t("notChanged")) : ""}</div>
         </div>
+        <button class="btn small ghost" data-code="${esc(u.id)}" data-user2="${esc(u.username)}">${esc(t("newCode"))}</button>
         <button class="btn small ghost" data-reset="${esc(u.id)}" data-user="${esc(u.username)}">${esc(t("resetPw"))}</button>
       </div>`).join("") || `<div class="empty">${esc(t("noAccounts"))}</div>`;
+    el.querySelectorAll("[data-code]").forEach(b => b.onclick = async () => {
+      try { const code = await call("admin_issue_code", { p_user_id: b.dataset.code }); alert(t("codeCopy") + ": " + code); }
+      catch (e) { alert(e.message); }
+      loadUsers();
+    });
     el.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
       const pw = prompt(t("promptReset")(b.dataset.user));
       if (!pw) return;
-      try { await call({ action: "reset", user_id: b.dataset.reset, password: pw }); alert(t("resetDone")); }
+      try { await call("admin_set_password", { p_user_id: b.dataset.reset, p_password: pw }); alert(t("resetDone")); }
       catch (e) { alert(e.message); }
       loadUsers();
     });
