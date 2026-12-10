@@ -171,7 +171,8 @@ async function route() {
 window.addEventListener("hashchange", () => { if (state.profile && !state.profile.must_change_password) route(); });
 
 function shell(inner) {
-  const admin = state.profile.role === "admin" ? `<a class="btn small ghost" href="#/admin" style="text-decoration:none">الإدارة</a>` : "";
+  // Admin console is hidden until the admin-users edge function is deployed; account work goes through the admin meanwhile.
+  const admin = "";
   app.innerHTML = `
     <div class="top">
       <h1>ملفات الرحلات</h1><span class="sp"></span>
