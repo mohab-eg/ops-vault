@@ -285,7 +285,7 @@ async function renderFile(id) {
       ${f.note ? `<div class="hint">${esc(f.note)}</div>` : ""}
     </div>
     <div class="grid" id="docs">${docCards.join("") || '<div class="empty">مفيش ورق لسه.</div>'}</div>
-    <div class="card" style="margin-top:14px">
+    <div class="card" id="upcard" style="margin-top:14px">
       <h2>إضافة ورق</h2>
       <input id="pick" type="file" accept="image/*,application/pdf" multiple>
       <div class="hint">صور أو PDF. الصور بتتصغّر تلقائي قبل الرفع.</div>
@@ -294,7 +294,7 @@ async function renderFile(id) {
     </div>
     <button class="linkbtn" onclick="location.hash='#/files'">رجوع للفايلات</button>`;
 
-  const card = body.querySelector(".card:last-of-type");
+  const card = body.querySelector("#upcard");
   app.querySelector("#pick").onchange = async e => {
     const files = [...e.target.files];
     if (!files.length) return;
