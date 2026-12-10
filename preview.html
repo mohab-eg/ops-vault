@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05070a">
+<title>Flight Files</title>
+<style>
+  :root{
+    --bg:#05070a;
+    --surface:rgba(255,255,255,.045);
+    --surface2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.09);
+    --line2:rgba(255,255,255,.14);
+    --ink:#f2f7f7;
+    --dim:#93a6aa;
+    --teal:#2ee6c8;
+    --teal-d:#14b8a6;
+    --warn:#fbbf24;
+    --bad:#fb7185;
+    --r-lg:22px;
+    --r-md:16px;
+    --r-sm:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Inter,Tahoma,sans-serif;
+    -webkit-text-size-adjust:100%;overscroll-behavior:none}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(120% 55% at 50% -12%, rgba(46,230,200,.18), transparent 62%),
+      radial-gradient(80% 40% at 100% 0%, rgba(20,184,166,.10), transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:660px;margin:0 auto;padding:0 16px calc(34px + env(safe-area-inset-bottom))}
+  .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+    margin:0 -16px 20px;padding:14px 16px calc(14px + env(safe-area-inset-top));
+    background:linear-gradient(to bottom, rgba(5,7,10,.94) 55%, rgba(5,7,10,.55) 100%);
+    backdrop-filter:saturate(140%) blur(16px);-webkit-backdrop-filter:saturate(140%) blur(16px);
+    border-bottom:1px solid rgba(255,255,255,.06)}
+  .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;
+    background:linear-gradient(155deg,var(--teal),#0f766e);color:#03211c;
+    box-shadow:0 8px 22px -10px rgba(46,230,200,.8)}
+  .logo svg{width:18px;height:18px;display:block}
+  .brand{font-size:16.5px;font-weight:650;letter-spacing:-.25px}
+  .sp{flex:1}
+  .langbtn{background:var(--surface);border:1px solid var(--line);color:var(--dim);
+    border-radius:999px;padding:9px 13px;font-size:12.5px;font-weight:600;font-family:inherit;
+    line-height:1;transition:.18s}
+  .langbtn:active{transform:scale(.96)}
+  .iconbtn{width:38px;height:38px;border-radius:999px;display:grid;place-items:center;
+    background:var(--surface);border:1px solid var(--line);color:var(--dim);padding:0;transition:.18s}
+  .iconbtn:active{transform:scale(.96)}
+  .iconbtn svg{width:17px;height:17px}
+
+  h1{font-size:26px;line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.6px}
+  h2{font-size:12px;margin:0 0 12px;font-weight:650;color:var(--dim);
+    text-transform:uppercase;letter-spacing:.09em}
+  .sub{font-size:14px;color:var(--dim);line-height:1.6;margin:0 0 22px}
+
+  .btn{background:linear-gradient(180deg,var(--teal),var(--teal-d));color:#03211c;border:0;
+    border-radius:var(--r-md);padding:16px 18px;font-size:15.5px;font-weight:700;font-family:inherit;
+    letter-spacing:-.1px;box-shadow:0 14px 34px -16px rgba(46,230,200,.9);transition:.18s;width:100%}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:disabled{opacity:.55;box-shadow:none}
+  .btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line2);box-shadow:none;font-weight:600}
+  .btn.small{padding:11px 14px;font-size:13px;border-radius:var(--r-sm);width:auto}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    padding:18px;margin-bottom:14px;backdrop-filter:blur(6px)}
+  .card.tight{padding:14px}
+
+  label{display:block;font-size:12px;color:var(--dim);margin:16px 0 7px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.07em}
+  label:first-child{margin-top:0}
+  input,textarea,select{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);
+    border-radius:var(--r-md);color:var(--ink);padding:15px 15px;font-size:16px;font-family:inherit;
+    transition:.18s;-webkit-appearance:none;appearance:none}
+  input::placeholder{color:#5d7075}
+  input:focus,textarea:focus{outline:none;border-color:rgba(46,230,200,.55);
+    box-shadow:0 0 0 4px rgba(46,230,200,.12);background:rgba(255,255,255,.07)}
+  input[type=date]{color-scheme:dark}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+
+  .searchbar{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.05);
+    border:1px solid var(--line);border-radius:var(--r-md);padding:0 13px;transition:.18s}
+  .searchbar:focus-within{border-color:rgba(46,230,200,.55);box-shadow:0 0 0 4px rgba(46,230,200,.12)}
+  .searchbar svg{width:17px;height:17px;color:var(--dim);flex:0 0 auto}
+  .searchbar input{border:0;background:none;box-shadow:none;padding:15px 0;border-radius:0}
+  .searchbar input:focus{box-shadow:none;background:none;border:0}
+
+  .file{display:block;text-decoration:none;color:inherit;position:relative;overflow:hidden;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    padding:17px 16px 15px 18px;margin-bottom:11px;transition:.2s}
+  .file::before{content:"";position:absolute;inset-block:14px;inset-inline-start:0;width:3px;
+    border-radius:0 3px 3px 0;background:linear-gradient(var(--teal),#0f766e);opacity:.85}
+  .file:active{transform:scale(.992);background:var(--surface2)}
+  .file .fTop{display:flex;align-items:center;gap:9px}
+  .file .no{font-size:23px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .file .reg{font-size:12px;font-weight:650;color:var(--teal);letter-spacing:.04em;
+    background:rgba(46,230,200,.10);border:1px solid rgba(46,230,200,.22);
+    border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums}
+  .file .fMeta{margin-top:9px;font-size:12.5px;color:var(--dim);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .dot{width:3px;height:3px;border-radius:50%;background:#3f5357}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11.5px;
+    color:var(--dim);background:rgba(255,255,255,.03);font-variant-numeric:tabular-nums}
+  .pill.warn{border-color:rgba(251,191,36,.4);color:var(--warn);background:rgba(251,191,36,.08)}
+
+  .hero{background:linear-gradient(165deg, rgba(46,230,200,.10), rgba(255,255,255,.03) 55%);
+    border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;margin-bottom:16px}
+  .hero .hTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .hero .hNo{font-size:34px;font-weight:750;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums}
+  .hero .hReg{font-size:12.5px;font-weight:650;color:var(--teal);background:rgba(46,230,200,.12);
+    border:1px solid rgba(46,230,200,.25);border-radius:9px;padding:5px 9px}
+  .hero .hMeta{margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+    font-size:12.5px;color:var(--dim)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+  .doc{position:relative;background:rgba(255,255,255,.04);border:1px solid var(--line);
+    border-radius:var(--r-md);overflow:hidden}
+  .doc img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#0a0f11}
+  .doc .pdf{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;
+    font-weight:750;font-size:12px;letter-spacing:.14em;color:#9fb3b7;
+    background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
+  .doc .meta{position:relative;padding:8px 9px 9px;font-size:10.5px;color:var(--dim);line-height:1.45;
+    background:rgba(5,7,10,.55);border-top:1px solid var(--line)}
+  .doc .meta b{display:block;color:#dbe6e7;font-weight:600;font-size:11px;margin-bottom:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .drop{border:1.5px dashed rgba(46,230,200,.32);border-radius:var(--r-lg);padding:16px;
+    background:rgba(46,230,200,.03);text-align:center}
+  .drop input[type=file]{font-size:13px;color:var(--dim);border:0;background:none;padding:6px 0}
+  .drop input[type=file]::file-selector-button{font-family:inherit;font-size:13px;font-weight:650;
+    background:var(--surface2);color:var(--ink);border:1px solid var(--line2);border-radius:11px;
+    padding:10px 14px;margin-inline-end:10px;cursor:pointer}
+
+  .msg{font-size:13px;line-height:1.6;border-radius:var(--r-sm);padding:12px 14px;margin-top:14px;display:none}
+  .msg.show{display:block}
+  .msg.err{background:rgba(251,113,133,.10);border:1px solid rgba(251,113,133,.34);color:#ffd6dc}
+  .msg.ok{background:rgba(46,230,200,.10);border:1px solid rgba(46,230,200,.30);color:#c6fff4}
+  .empty{color:var(--dim);font-size:14px;text-align:center;padding:34px 12px;line-height:1.6}
+  .empty svg{width:34px;height:34px;opacity:.35;margin-bottom:10px;display:block;margin-inline:auto}
+  .hint{font-size:11.5px;color:#6b8085;line-height:1.65;margin-top:10px}
+  .spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.22);
+    border-top-color:var(--teal);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.001s!important;transition:none!important}}
+  .linkbtn{background:none;border:0;color:var(--teal);font-size:13.5px;font-family:inherit;
+    padding:10px 0;font-weight:600}
+  .divider{height:1px;background:var(--line);margin:16px 0}
+  .who{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .who:last-child{border-bottom:0}
+  .avatar{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;
+    background:rgba(46,230,200,.12);border:1px solid rgba(46,230,200,.2);color:var(--teal);
+    font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://fjlzdrrtslejohmtbfdy.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_8fuIkKJpEeDHwqwYW7Rqww_Tdnn94vX";
+const DOMAIN = "@ops.internal";
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+});
+
+const app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+const ICON_PLANE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5a2.1 2.1 0 0 0-3-3L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.7c-.1.3 0 .6.3.8L10 11l-2 3H5.5c-.4 0-.7.2-.9.5l-.3.5c-.1.3 0 .6.3.8L8 18l2.2 3.4c.2.3.5.4.8.3l.5-.3c.3-.2.5-.5.5-.9V18l3 2 1.9 1.7c.2.2.6.2.9.1l.7-.3c.4-.2.6-.6.5-1.1Z"/></svg>`;
+const ICON_OUT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17l5-5-5-5"/><path d="M20 12H9"/><path d="M12 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg>`;
+const ICON_SEARCH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+const ICON_BOX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21 3 16.5z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>`;
+
+/* ---------- language ---------- */
+const I18N = {
+  en: {
+    title: "Flight Files",
+    signInSub: "Sign in with your crew ID to open the flight paperwork.",
+    logout: "Log out",
+    username: "Username (ID)",
+    usernamePh: "e.g. 12345",
+    password: "Password",
+    login: "Log in",
+    needCreds: "Enter your username and password.",
+    badCreds: "Wrong username or password.",
+    profileErr: "Couldn't read your account. Try again.",
+    inactive: "Account is disabled. Contact the admin.",
+    changeTitle: "Set your password",
+    changeIntro: "First login: choose a password for yourself. At least 8 characters.",
+    newPassword: "New password",
+    confirmPassword: "Confirm password",
+    saveEnter: "Save and continue",
+    pwShort: "Password must be at least 8 characters.",
+    pwMismatch: "The two passwords don't match.",
+    pwFail: "Couldn't save the password: ",
+    flagFail: "Password saved, but the first-login flag didn't clear: ",
+    searchPh: "Flight number or registration",
+    search: "Search",
+    newFile: "New file",
+    noMatch: "No matching files.",
+    noMatchHint: "Try a flight number, a registration, or a date.",
+    docs: n => `${n} doc${n === 1 ? "" : "s"}`,
+    daysLeft: n => `${n} days left`,
+    newFileTitle: "New flight file",
+    flightNo: "Flight number",
+    date: "Date",
+    reg: "Registration",
+    noteOpt: "Note (optional)",
+    createFile: "Create file",
+    back: "Back",
+    backToFiles: "All files",
+    needFileFields: "Flight number, date and registration are required.",
+    fileMissing: "File not found.",
+    addDocs: "Documents",
+    docHint: "Photos or PDFs. Photos are shrunk before upload.",
+    noDocs: "No documents yet.",
+    uploading: (i, n) => `Uploading ${i} of ${n}…`,
+    uploadDone: "Uploaded.",
+    uploadPartial: (d, f) => `${d} uploaded, ${f} failed. Try again.`,
+    newUser: "New user",
+    idLabel: "ID (username)",
+    nameLabel: "Name",
+    initialPw: "Initial password",
+    createAccount: "Create account",
+    accountCreated: "Account created.",
+    accounts: "Accounts",
+    noAccounts: "No accounts.",
+    disabled: "Disabled",
+    notChanged: "hasn't changed password",
+    resetPw: "Reset",
+    promptReset: u => `New password for ${u}:`,
+    resetDone: "Changed. They'll be asked to change it at first login.",
+    needUserFields: "The ID and initial password are required.",
+    langBtn: "عربي"
+  },
+  ar: {
+    title: "ملفات الرحلات",
+    signInSub: "ادخل بالـ ID بتاعك عشان تفتح ورق الرحلات.",
+    logout: "خروج",
+    username: "اسم المستخدم (الـ ID)",
+    usernamePh: "مثال: 12345",
+    password: "الباسورد",
+    login: "دخول",
+    needCreds: "اكتب اليوزر والباسورد.",
+    badCreds: "اليوزر أو الباسورد غلط.",
+    profileErr: "مش قادر أقرأ بيانات الحساب. جرب تاني.",
+    inactive: "الحساب متوقف. كلم الأدمن.",
+    changeTitle: "حدد الباسورد",
+    changeIntro: "أول دخول: اختار باسورد لنفسك. ٨ حروف على الأقل.",
+    newPassword: "الباسورد الجديد",
+    confirmPassword: "تأكيد الباسورد",
+    saveEnter: "حفظ ودخول",
+    pwShort: "الباسورد لازم ٨ حروف أو أكتر.",
+    pwMismatch: "الباسوردين مش زي بعض.",
+    pwFail: "مش قادر أحفظ الباسورد: ",
+    flagFail: "اتحفظ الباسورد بس العلم ما اتغيرش: ",
+    searchPh: "رقم الرحلة أو الريجستريشن",
+    search: "بحث",
+    newFile: "فايل جديد",
+    noMatch: "مفيش فايلات مطابقة.",
+    noMatchHint: "جرب رقم رحلة أو ريجستريشن أو تاريخ.",
+    docs: n => `${n} ورقة`,
+    daysLeft: n => `فاضل ${n} يوم`,
+    newFileTitle: "فايل رحلة جديد",
+    flightNo: "رقم الرحلة",
+    date: "التاريخ",
+    reg: "الريجستريشن",
+    noteOpt: "ملاحظة (اختياري)",
+    createFile: "إنشاء الفايل",
+    back: "رجوع",
+    backToFiles: "كل الفايلات",
+    needFileFields: "رقم الرحلة والتاريخ والريجستريشن لازم يتكملوا.",
+    fileMissing: "الفايل مش موجود.",
+    addDocs: "الورق",
+    docHint: "صور أو PDF. الصور بتتصغّر تلقائي قبل الرفع.",
+    noDocs: "مفيش ورق لسه.",
+    uploading: (i, n) => `بيرفع ${i} من ${n}…`,
+    uploadDone: "تم الرفع.",
+    uploadPartial: (d, f) => `${d} اترفعوا، ${f} فشلوا. جرب تاني.`,
+    newUser: "مستخدم جديد",
+    idLabel: "الـ ID (اسم المستخدم)",
+    nameLabel: "الاسم",
+    initialPw: "باسورد مبدئي",
+    createAccount: "إنشاء الحساب",
+    accountCreated: "اتعمل الحساب.",
+    accounts: "الحسابات",
+    noAccounts: "مفيش حسابات.",
+    disabled: "متوقف",
+    notChanged: "لم يغيّر الباسورد",
+    resetPw: "تغيير",
+    promptReset: u => "باسورد جديد للـ " + u + ":",
+    resetDone: "اتغير. هيطلب منه يغيّره أول دخول.",
+    needUserFields: "الـ ID والباسورد المبدئي لازم.",
+    langBtn: "English"
+  }
+};
+let lang = (localStorage.getItem("ov_lang") === "ar") ? "ar" : "en";
+const t = k => I18N[lang][k];
+function applyLang(l) {
+  lang = l === "ar" ? "ar" : "en";
+  localStorage.setItem("ov_lang", lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = t("title");
+}
+applyLang(lang);
+function langButton() {
+  return `<button class="langbtn" id="lang">${esc(t("langBtn"))}</button>`;
+}
+function wireLang(rerender) {
+  const b = app.querySelector("#lang");
+  if (b) b.onclick = () => { applyLang(lang === "en" ? "ar" : "en"); rerender(); };
+}
+const loc = () => lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
+const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString(loc(), { day:"2-digit", month:"short", year:"numeric" }) : "";
+const fmtTime = ts => new Date(ts).toLocaleString(loc(), { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" });
+const daysLeft = d => Math.max(0, Math.ceil((new Date(d + "T23:59:59") - Date.now()) / 86400000));
+
+let state = { profile: null, session: null, files: [], filter: { q: "", d: "" } };
+
+function msg(el, text, kind) {
+  const m = el.querySelector(".msg");
+  if (!m) return;
+  m.className = "msg show " + (kind || "err");
+  m.textContent = text;
+}
+
+function header(withOut) {
+  return `<div class="bar">
+    <div class="logo">${ICON_PLANE}</div>
+    <div class="brand">${esc(t("title"))}</div>
+    <span class="sp"></span>
+    ${langButton()}
+    ${withOut ? `<button class="iconbtn" id="out" title="${esc(t("logout"))}" aria-label="${esc(t("logout"))}">${ICON_OUT}</button>` : ""}
+  </div>`;
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  state.session = session;
+  if (!session) return renderLogin();
+  const { data: prof, error } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+  if (error || !prof) return renderLogin(t("profileErr"));
+  state.profile = prof;
+  if (!prof.active) { await sb.auth.signOut(); return renderLogin(t("inactive")); }
+  if (prof.must_change_password) return renderChangePassword();
+  route();
+}
+
+/* ---------- login ---------- */
+function renderLogin(err) {
+  app.innerHTML = `
+    ${header(false)}
+    <h1>${esc(t("title"))}</h1>
+    <p class="sub">${esc(t("signInSub"))}</p>
+    <div class="card">
+      <label>${esc(t("username"))}</label>
+      <input id="u" autocomplete="username" inputmode="text" placeholder="${esc(t("usernamePh"))}">
+      <label>${esc(t("password"))}</label>
+      <input id="p" type="password" autocomplete="current-password" placeholder="••••••••">
+      <div class="msg ${err ? "show err" : ""}">${esc(err || "")}</div>
+      <button class="btn" id="go" style="margin-top:20px">${esc(t("login"))}</button>
+    </div>`;
+  wireLang(() => renderLogin());
+  const u = app.querySelector("#u"), p = app.querySelector("#p"), go = app.querySelector("#go");
+  const submit = async () => {
+    const username = u.value.trim().toLowerCase();
+    const password = p.value;
+    if (!username || !password) return msg(app.querySelector(".card"), t("needCreds"));
+    go.disabled = true; go.innerHTML = '<span class="spin"></span>';
+    const { error } = await sb.auth.signInWithPassword({ email: username + DOMAIN, password });
+    go.disabled = false; go.textContent = t("login");
+    if (error) return msg(app.querySelector(".card"), t("badCreds"));
+    await boot();
+  };
+  go.onclick = submit;
+  p.onkeydown = e => { if (e.key === "Enter") submit(); };
+  u.focus();
+}
+
+/* ---------- first login password change ---------- */
+function renderChangePassword() {
+  app.innerHTML = `
+    ${header(true)}
+    <h1>${esc(t("changeTitle"))}</h1>
+    <p class="sub">${esc(t("changeIntro"))}</p>
+    <div class="card">
+      <label>${esc(t("newPassword"))}</label>
+      <input id="n1" type="password" autocomplete="new-password">
+      <label>${esc(t("confirmPassword"))}</label>
+      <input id="n2" type="password" autocomplete="new-password">
+      <div class="msg"></div>
+      <button class="btn" id="go" style="margin-top:20px">${esc(t("saveEnter"))}</button>
+    </div>`;
+  wireLang(() => renderChangePassword());
+  const card = app.querySelector(".card");
+  app.querySelector("#out").onclick = async () => { await sb.auth.signOut(); renderLogin(); };
+  app.querySelector("#go").onclick = async () => {
+    const n1 = app.querySelector("#n1").value, n2 = app.querySelector("#n2").value;
+    if (n1.length < 8) return msg(card, t("pwShort"));
+    if (n1 !== n2) return msg(card, t("pwMismatch"));
+    const btn = app.querySelector("#go"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+    const { error } = await sb.auth.updateUser({ password: n1 });
+    if (error) { btn.disabled = false; btn.textContent = t("saveEnter"); return msg(card, t("pwFail") + error.message); }
+    const { error: e2 } = await sb.from("profiles").update({ must_change_password: false }).eq("id", state.session.user.id);
+    if (e2) { btn.disabled = false; btn.textContent = t("saveEnter"); return msg(card, t("flagFail") + e2.message); }
+    await boot();
+  };
+}
+
+/* ---------- router ---------- */
+async function route() {
+  const h = location.hash.replace(/^#\/?/, "");
+  if (h.startsWith("file/")) return renderFile(h.slice(5));
+  if (h === "admin" && state.profile.role === "admin") return renderAdmin();
+  if (h === "new") return renderNewFile();
+  return renderFiles();
+}
+window.addEventListener("hashchange", () => { if (state.profile && !state.profile.must_change_password) route(); });
+
+function shell(inner) {
+  const admin = "";
+  app.innerHTML = `${header(true)}${inner}`;
+  wireLang(() => route());
+  app.querySelector("#out").onclick = async () => { await sb.auth.signOut(); state.profile = null; renderLogin(); };
+}
+
+/* ---------- files list ---------- */
+async function renderFiles() {
+  shell(`
+    <div class="card tight">
+      <div class="searchbar">${ICON_SEARCH}
+        <input id="q" placeholder="${esc(t("searchPh"))}" value="${esc(state.filter.q)}">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input id="d" type="date" value="${esc(state.filter.d)}">
+        <button class="btn ghost small" id="search" style="flex:0 0 auto">${esc(t("search"))}</button>
+      </div>
+      <div class="msg"></div>
+    </div>
+    <button class="btn" id="new" style="margin-bottom:16px">+ ${esc(t("newFile"))}</button>
+    <div id="list"><div class="empty"><span class="spin"></span></div></div>`);
+  const list = app.querySelector("#list");
+  app.querySelector("#new").onclick = () => { location.hash = "#/new"; };
+  const doSearch = async () => {
+    state.filter.q = app.querySelector("#q").value.trim();
+    state.filter.d = app.querySelector("#d").value;
+    list.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+    const { data, error } = await sb.rpc("search_files", { q: state.filter.q || null, d: state.filter.d || null });
+    if (error) { list.innerHTML = `<div class="empty">${esc(error.message)}</div>`; return; }
+    if (!data.length) { list.innerHTML = `<div class="empty">${ICON_BOX}${esc(t("noMatch"))}<div class="hint">${esc(t("noMatchHint"))}</div></div>`; return; }
+    list.innerHTML = data.map(f => {
+      const left = daysLeft(f.expires_at);
+      return `<a class="file" href="#/file/${f.id}">
+        <div class="fTop"><span class="no">${esc(f.flight_no)}</span><span class="reg">${esc(f.aircraft_reg)}</span></div>
+        <div class="fMeta">
+          <span>${fmtDate(f.flight_date)}</span><span class="dot"></span>
+          <span>${esc(t("docs")(f.docs))}</span>
+          <span class="pill ${left < 30 ? "warn" : ""}">${esc(t("daysLeft")(left))}</span>
+        </div></a>`;
+    }).join("");
+  };
+  app.querySelector("#search").onclick = doSearch;
+  app.querySelector("#q").onkeydown = e => { if (e.key === "Enter") doSearch(); };
+  app.querySelector("#d").onchange = doSearch;
+  doSearch();
+}
+
+/* ---------- new file ---------- */
+function renderNewFile() {
+  shell(`
+    <h1>${esc(t("newFileTitle"))}</h1>
+    <div class="card" style="margin-top:16px">
+      <div class="row">
+        <div><label>${esc(t("flightNo"))}</label><input id="no" inputmode="numeric" placeholder="173"></div>
+        <div><label>${esc(t("date"))}</label><input id="dt" type="date"></div>
+      </div>
+      <label>${esc(t("reg"))}</label><input id="reg" placeholder="SU-BQK" style="text-transform:uppercase">
+      <label>${esc(t("noteOpt"))}</label><input id="note">
+      <div class="msg"></div>
+      <button class="btn" id="save" style="margin-top:20px">${esc(t("createFile"))}</button>
+    </div>
+    <button class="linkbtn" id="back">← ${esc(t("back"))}</button>`);
+  app.querySelector("#back").onclick = () => { location.hash = "#/files"; };
+  const card = app.querySelector(".card");
+  app.querySelector("#save").onclick = async () => {
+    const no = app.querySelector("#no").value.trim();
+    const dt = app.querySelector("#dt").value;
+    const reg = app.querySelector("#reg").value.trim().toUpperCase();
+    if (!no || !dt || !reg) return msg(card, t("needFileFields"));
+    const btn = app.querySelector("#save"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+    const { data, error } = await sb.from("flight_files")
+      .insert({ flight_no: no, flight_date: dt, aircraft_reg: reg, note: app.querySelector("#note").value.trim() || null, created_by: state.session.user.id })
+      .select("id").single();
+    btn.disabled = false; btn.textContent = t("createFile");
+    if (error) return msg(card, error.message);
+    location.hash = "#/file/" + data.id;
+  };
+}
+
+/* ---------- one file ---------- */
+async function renderFile(id) {
+  shell(`<div id="body"><div class="empty"><span class="spin"></span></div></div>`);
+  const body = app.querySelector("#body");
+  const { data: f, error } = await sb.from("flight_files").select("*").eq("id", id).single();
+  if (error || !f) { body.innerHTML = `<div class="empty">${esc(t("fileMissing"))}</div>`; return; }
+  const { data: docs } = await sb.from("documents")
+    .select("id, storage_path, filename, mime, uploaded_at, uploaded_by, profiles:uploaded_by(display_name, username)")
+    .eq("file_id", id).order("uploaded_at");
+
+  const docCards = await Promise.all((docs || []).map(async d => {
+    let inner = '<div class="pdf">PDF</div>';
+    if ((d.mime || "").startsWith("image/")) {
+      const { data: signed } = await sb.storage.from("docs").createSignedUrl(d.storage_path, 3600);
+      inner = `<img src="${signed ? signed.signedUrl : ""}" alt="">`;
+    }
+    const who = d.profiles ? (d.profiles.display_name || d.profiles.username) : "—";
+    return `<div class="doc">${inner}
+      <div class="meta"><b>${esc(who)}</b>${fmtTime(d.uploaded_at)}</div></div>`;
+  }));
+
+  body.innerHTML = `
+    <div class="hero">
+      <div class="hTop">
+        <span class="hNo">${esc(f.flight_no)}</span>
+        <span class="hReg">${esc(f.aircraft_reg)}</span>
+      </div>
+      <div class="hMeta">
+        <span>${fmtDate(f.flight_date)}</span><span class="dot"></span>
+        <span>${esc(t("docs")((docs || []).length))}</span>
+        <span class="pill">${esc(t("daysLeft")(daysLeft(f.expires_at)))}</span>
+      </div>
+      ${f.note ? `<div class="hint">${esc(f.note)}</div>` : ""}
+    </div>
+    <h2>${esc(t("addDocs"))}</h2>
+    <div class="grid" id="docs">${docCards.join("") || `<div class="empty" style="grid-column:1/-1">${ICON_BOX}${esc(t("noDocs"))}</div>`}</div>
+    <div class="card" id="upcard" style="margin-top:16px">
+      <div class="drop">
+        <input id="pick" type="file" accept="image/*,application/pdf" multiple>
+        <div class="hint">${esc(t("docHint"))}</div>
+      </div>
+      <div class="msg"></div>
+      <div id="prog" class="hint"></div>
+    </div>
+    <button class="linkbtn" id="back">← ${esc(t("backToFiles"))}</button>`;
+  app.querySelector("#back").onclick = () => { location.hash = "#/files"; };
+
+  const card = body.querySelector("#upcard");
+  app.querySelector("#pick").onchange = async e => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    const prog = app.querySelector("#prog");
+    let done = 0, failed = 0;
+    for (const file of files) {
+      prog.textContent = t("uploading")(done + failed + 1, files.length);
+      try {
+        const blob = file.type.startsWith("image/") ? await shrink(file) : file;
+        const ext = file.type === "application/pdf" ? "pdf" : "jpg";
+        const path = `${f.id}/${crypto.randomUUID()}.${ext}`;
+        const up = await sb.storage.from("docs").upload(path, blob, { contentType: blob.type || file.type, upsert: false });
+        if (up.error) throw up.error;
+        const ins = await sb.from("documents").insert({
+          file_id: f.id, storage_path: path, filename: file.name,
+          mime: blob.type || file.type, bytes: blob.size, uploaded_by: state.session.user.id
+        });
+        if (ins.error) throw ins.error;
+        done++;
+      } catch (err) { failed++; console.error(err); }
+    }
+    prog.textContent = "";
+    if (failed) msg(card, t("uploadPartial")(done, failed));
+    else msg(card, t("uploadDone"), "ok");
+    setTimeout(() => renderFile(id), 700);
+  };
+}
+
+function shrink(file, maxSide = 2000, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      c.toBlob(b => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error("compress failed")); }, "image/jpeg", quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image load failed")); };
+    img.src = url;
+  });
+}
+
+/* ---------- admin ---------- */
+async function renderAdmin() {
+  shell(`
+    <h1>${esc(t("newUser"))}</h1>
+    <div class="card" style="margin-top:16px">
+      <div class="row">
+        <div><label>${esc(t("idLabel"))}</label><input id="nu" inputmode="numeric" placeholder="12345"></div>
+        <div><label>${esc(t("nameLabel"))}</label><input id="nn"></div>
+      </div>
+      <label>${esc(t("initialPw"))}</label><input id="np">
+      <div class="msg"></div>
+      <button class="btn" id="mk" style="margin-top:20px">${esc(t("createAccount"))}</button>
+    </div>
+    <h2>${esc(t("accounts"))}</h2>
+    <div class="card tight">
+      <div id="users"><div class="empty"><span class="spin"></span></div></div>
+    </div>
+    <button class="linkbtn" id="back">← ${esc(t("back"))}</button>`);
+  app.querySelector("#back").onclick = () => { location.hash = "#/files"; };
+
+  const call = async (fn, body) => {
+    const { data, error } = await sb.rpc(fn, body);
+    if (error) throw new Error(error.message);
+    return data;
+  };
+
+  const card = app.querySelector(".card");
+  app.querySelector("#mk").onclick = async () => {
+    const username = app.querySelector("#nu").value.trim().toLowerCase();
+    const name = app.querySelector("#nn").value.trim();
+    const pw = app.querySelector("#np").value;
+    if (!username || !pw) return msg(card, t("needUserFields"));
+    try { await call("admin_create_user", { p_username: username, p_name: name, p_password: pw }); }
+    catch (e) { return msg(card, e.message); }
+    msg(card, t("accountCreated"), "ok");
+    app.querySelector("#nu").value = ""; app.querySelector("#nn").value = ""; app.querySelector("#np").value = "";
+    loadUsers();
+  };
+
+  async function loadUsers() {
+    const el = app.querySelector("#users");
+    const { data, error } = await sb.from("profiles").select("id, username, display_name, role, active, must_change_password, created_at").order("created_at", { ascending: false });
+    if (error) { el.innerHTML = `<div class="empty">${esc(error.message)}</div>`; return; }
+    el.innerHTML = data.map(u => `
+      <div class="who">
+        <div class="avatar">${esc((u.display_name || u.username || "?").slice(0, 1).toUpperCase())}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14.5px;font-weight:600">${esc(u.username)}
+            <span class="pill">${esc(u.role)}</span>${u.active ? "" : ` <span class="pill warn">${esc(t("disabled"))}</span>`}</div>
+          <div style="font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.display_name || "")}${u.must_change_password ? " · " + esc(t("notChanged")) : ""}</div>
+        </div>
+        <button class="btn ghost small" data-reset="${esc(u.id)}" data-user="${esc(u.username)}">${esc(t("resetPw"))}</button>
+      </div>`).join("") || `<div class="empty">${esc(t("noAccounts"))}</div>`;
+    el.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
+      const pw = prompt(t("promptReset")(b.dataset.user));
+      if (!pw) return;
+      try { await call("admin_set_password", { p_user_id: b.dataset.reset, p_password: pw }); alert(t("resetDone")); }
+      catch (e) { alert(e.message); }
+      loadUsers();
+    });
+  }
+  loadUsers();
+}
+
+boot();
+</script>
+</body>
+</html>
