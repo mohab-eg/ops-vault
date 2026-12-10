@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#07090a">
-<title>ملفات الرحلات</title>
+<title>Flight Files</title>
 <style>
   :root{
     --bg:#07090a; --panel:#0e1416; --panel2:#121a1d; --line:#1e2b2f;
@@ -57,6 +57,8 @@
   @keyframes sp{to{transform:rotate(360deg)}}
   .linkbtn{background:none;border:0;color:var(--teal);font-size:13px;font-family:inherit;padding:6px 0}
   .hidden{display:none!important}
+  .langbtn{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:999px;
+    padding:8px 13px;font-size:12.5px;font-family:inherit;font-weight:600;line-height:1}
 </style>
 </head>
 <body>
@@ -75,8 +77,146 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" }) : "";
-const fmtTime = t => new Date(t).toLocaleString("en-GB", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" });
+
+/* ---------- language ---------- */
+const I18N = {
+  en: {
+    title: "Flight Files",
+    logout: "Log out",
+    username: "Username (ID)",
+    usernamePh: "e.g. 12345",
+    password: "Password",
+    login: "Log in",
+    needCreds: "Enter your username and password.",
+    badCreds: "Wrong username or password.",
+    profileErr: "Couldn't read your account. Try again.",
+    inactive: "Account is disabled. Contact the admin.",
+    changeTitle: "Change password",
+    changeIntro: "First login: set a new password for yourself. At least 8 characters.",
+    newPassword: "New password",
+    confirmPassword: "Confirm password",
+    saveEnter: "Save and continue",
+    pwShort: "Password must be at least 8 characters.",
+    pwMismatch: "The two passwords don't match.",
+    pwFail: "Couldn't save the password: ",
+    flagFail: "Password saved, but the first-login flag didn't clear: ",
+    searchPh: "Flight number or registration",
+    search: "Search",
+    newFile: "+ New file",
+    noMatch: "No matching files.",
+    docs: n => `${n} doc${n === 1 ? "" : "s"}`,
+    daysLeft: n => `${n} day${n === 1 ? "" : "s"} left`,
+    newFileTitle: "New file",
+    flightNo: "Flight number",
+    date: "Date",
+    reg: "Registration",
+    noteOpt: "Note (optional)",
+    createFile: "Create file",
+    back: "Back",
+    backToFiles: "Back to files",
+    needFileFields: "Flight number, date and registration are required.",
+    fileMissing: "File not found.",
+    addDocs: "Add documents",
+    docHint: "Photos or PDFs. Photos are shrunk before upload.",
+    noDocs: "No documents yet.",
+    uploading: (i, n) => `Uploading ${i} of ${n}…`,
+    uploadDone: "Uploaded.",
+    uploadPartial: (d, f) => `${d} uploaded, ${f} failed. Try again.`,
+    newUser: "New user",
+    idLabel: "ID (username)",
+    nameLabel: "Name",
+    initialPw: "Initial password",
+    createAccount: "Create account",
+    accountCreated: "Account created.",
+    accounts: "Accounts",
+    noAccounts: "No accounts.",
+    disabled: "Disabled",
+    notChanged: "hasn't changed password",
+    resetPw: "New password",
+    promptReset: u => `New password for ${u}:`,
+    resetDone: "Changed. They'll be asked to change it at first login.",
+    needUserFields: "The ID and initial password are required.",
+    langBtn: "عربي"
+  },
+  ar: {
+    title: "ملفات الرحلات",
+    logout: "خروج",
+    username: "اسم المستخدم (الـ ID)",
+    usernamePh: "مثال: 12345",
+    password: "الباسورد",
+    login: "دخول",
+    needCreds: "اكتب اليوزر والباسورد.",
+    badCreds: "اليوزر أو الباسورد غلط.",
+    profileErr: "مش قادر أقرأ بيانات الحساب. جرب تاني.",
+    inactive: "الحساب متوقف. كلم الأدمن.",
+    changeTitle: "غيّر الباسورد",
+    changeIntro: "أول دخول لازم تحط باسورد جديد لنفسك. ٨ حروف على الأقل.",
+    newPassword: "الباسورد الجديد",
+    confirmPassword: "تأكيد الباسورد",
+    saveEnter: "حفظ ودخول",
+    pwShort: "الباسورد لازم ٨ حروف أو أكتر.",
+    pwMismatch: "الباسوردين مش زي بعض.",
+    pwFail: "مش قادر أحفظ الباسورد: ",
+    flagFail: "اتحفظ الباسورد بس العلم ما اتغيرش: ",
+    searchPh: "رقم الرحلة أو الريجستريشن",
+    search: "بحث",
+    newFile: "+ فايل جديد",
+    noMatch: "مفيش فايلات مطابقة.",
+    docs: n => `${n} ورقة`,
+    daysLeft: n => `فاضل ${n} يوم`,
+    newFileTitle: "فايل جديد",
+    flightNo: "رقم الرحلة",
+    date: "التاريخ",
+    reg: "الريجستريشن",
+    noteOpt: "ملاحظة (اختياري)",
+    createFile: "إنشاء الفايل",
+    back: "رجوع",
+    backToFiles: "رجوع للفايلات",
+    needFileFields: "رقم الرحلة والتاريخ والريجستريشن لازم يتكملوا.",
+    fileMissing: "الفايل مش موجود.",
+    addDocs: "إضافة ورق",
+    docHint: "صور أو PDF. الصور بتتصغّر تلقائي قبل الرفع.",
+    noDocs: "مفيش ورق لسه.",
+    uploading: (i, n) => `بيرفع ${i} من ${n}…`,
+    uploadDone: "تم الرفع.",
+    uploadPartial: (d, f) => `${d} اترفعوا، ${f} فشلوا. جرب تاني.`,
+    newUser: "مستخدم جديد",
+    idLabel: "الـ ID (اسم المستخدم)",
+    nameLabel: "الاسم",
+    initialPw: "باسورد مبدئي",
+    createAccount: "إنشاء الحساب",
+    accountCreated: "اتعمل الحساب.",
+    accounts: "الحسابات",
+    noAccounts: "مفيش حسابات.",
+    disabled: "متوقف",
+    notChanged: "لم يغيّر الباسورد",
+    resetPw: "باسورد جديد",
+    promptReset: u => "باسورد جديد للـ " + u + ":",
+    resetDone: "اتغير. هيطلب منه يغيّره أول دخول.",
+    needUserFields: "الـ ID والباسورد المبدئي لازم.",
+    langBtn: "English"
+  }
+};
+let lang = (localStorage.getItem("ov_lang") === "ar") ? "ar" : "en";
+const t = k => I18N[lang][k];
+function applyLang(l) {
+  lang = l === "ar" ? "ar" : "en";
+  localStorage.setItem("ov_lang", lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = t("title");
+}
+applyLang(lang);
+function langButton() {
+  return `<button class="langbtn" id="lang">${esc(t("langBtn"))}</button>`;
+}
+function wireLang(rerender) {
+  const b = app.querySelector("#lang");
+  if (b) b.onclick = () => { applyLang(lang === "en" ? "ar" : "en"); rerender(); };
+}
+const loc = () => lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
+const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString(loc(), { day:"2-digit", month:"short", year:"numeric" }) : "";
+const fmtTime = ts => new Date(ts).toLocaleString(loc(), { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" });
 const daysLeft = d => Math.max(0, Math.ceil((new Date(d + "T23:59:59") - Date.now()) / 86400000));
 
 let state = { profile: null, session: null, files: [], filter: { q: "", d: "" } };
@@ -94,9 +234,9 @@ async function boot() {
   state.session = session;
   if (!session) return renderLogin();
   const { data: prof, error } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
-  if (error || !prof) return renderLogin("مش قادر أقرأ بيانات الحساب. جرب تاني.");
+  if (error || !prof) return renderLogin(t("profileErr"));
   state.profile = prof;
-  if (!prof.active) { await sb.auth.signOut(); return renderLogin("الحساب متوقف. كلم الأدمن."); }
+  if (!prof.active) { await sb.auth.signOut(); return renderLogin(t("inactive")); }
   if (prof.must_change_password) return renderChangePassword();
   route();
 }
@@ -104,24 +244,25 @@ async function boot() {
 /* ---------- login ---------- */
 function renderLogin(err) {
   app.innerHTML = `
-    <div class="top"><h1>ملفات الرحلات</h1></div>
+    <div class="top"><h1>${esc(t("title"))}</h1><span class="sp"></span>${langButton()}</div>
     <div class="card">
-      <label>اسم المستخدم (الـ ID)</label>
-      <input id="u" autocomplete="username" inputmode="text" placeholder="مثال: 12345">
-      <label>الباسورد</label>
+      <label>${esc(t("username"))}</label>
+      <input id="u" autocomplete="username" inputmode="text" placeholder="${esc(t("usernamePh"))}">
+      <label>${esc(t("password"))}</label>
       <input id="p" type="password" autocomplete="current-password" placeholder="••••••••">
       <div class="msg ${err ? "show err" : ""}">${esc(err || "")}</div>
-      <button class="btn" id="go" style="width:100%;margin-top:16px">دخول</button>
+      <button class="btn" id="go" style="width:100%;margin-top:16px">${esc(t("login"))}</button>
     </div>`;
+  wireLang(() => renderLogin());
   const u = app.querySelector("#u"), p = app.querySelector("#p"), go = app.querySelector("#go");
   const submit = async () => {
     const username = u.value.trim().toLowerCase();
     const password = p.value;
-    if (!username || !password) return msg(app.querySelector(".card"), "اكتب اليوزر والباسورد.");
+    if (!username || !password) return msg(app.querySelector(".card"), t("needCreds"));
     go.disabled = true; go.innerHTML = '<span class="spin"></span>';
     const { error } = await sb.auth.signInWithPassword({ email: username + DOMAIN, password });
-    go.disabled = false; go.textContent = "دخول";
-    if (error) return msg(app.querySelector(".card"), "اليوزر أو الباسورد غلط.");
+    go.disabled = false; go.textContent = t("login");
+    if (error) return msg(app.querySelector(".card"), t("badCreds"));
     await boot();
   };
   go.onclick = submit;
@@ -132,30 +273,31 @@ function renderLogin(err) {
 /* ---------- first login password change ---------- */
 function renderChangePassword() {
   app.innerHTML = `
-    <div class="top"><h1>غيّر الباسورد</h1></div>
+    <div class="top"><h1>${esc(t("changeTitle"))}</h1><span class="sp"></span>${langButton()}</div>
     <div class="card">
       <div style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-bottom:4px">
-        أول دخول لازم تحط باسورد جديد لنفسك. ٨ حروف على الأقل.
+        ${esc(t("changeIntro"))}
       </div>
-      <label>الباسورد الجديد</label>
+      <label>${esc(t("newPassword"))}</label>
       <input id="n1" type="password" autocomplete="new-password">
-      <label>تأكيد الباسورد</label>
+      <label>${esc(t("confirmPassword"))}</label>
       <input id="n2" type="password" autocomplete="new-password">
       <div class="msg"></div>
-      <button class="btn" id="go" style="width:100%;margin-top:16px">حفظ ودخول</button>
-      <button class="linkbtn" id="out">تسجيل خروج</button>
+      <button class="btn" id="go" style="width:100%;margin-top:16px">${esc(t("saveEnter"))}</button>
+      <button class="linkbtn" id="out">${esc(t("logout"))}</button>
     </div>`;
+  wireLang(() => renderChangePassword());
   const card = app.querySelector(".card");
   app.querySelector("#out").onclick = async () => { await sb.auth.signOut(); renderLogin(); };
   app.querySelector("#go").onclick = async () => {
     const n1 = app.querySelector("#n1").value, n2 = app.querySelector("#n2").value;
-    if (n1.length < 8) return msg(card, "الباسورد لازم ٨ حروف أو أكتر.");
-    if (n1 !== n2) return msg(card, "الباسوردين مش زي بعض.");
+    if (n1.length < 8) return msg(card, t("pwShort"));
+    if (n1 !== n2) return msg(card, t("pwMismatch"));
     const btn = app.querySelector("#go"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
     const { error } = await sb.auth.updateUser({ password: n1 });
-    if (error) { btn.disabled = false; btn.textContent = "حفظ ودخول"; return msg(card, "مش قادر أحفظ الباسورد: " + error.message); }
+    if (error) { btn.disabled = false; btn.textContent = t("saveEnter"); return msg(card, t("pwFail") + error.message); }
     const { error: e2 } = await sb.from("profiles").update({ must_change_password: false }).eq("id", state.session.user.id);
-    if (e2) { btn.disabled = false; btn.textContent = "حفظ ودخول"; return msg(card, "اتحفظ الباسورد بس العلم ما اتغيرش: " + e2.message); }
+    if (e2) { btn.disabled = false; btn.textContent = t("saveEnter"); return msg(card, t("flagFail") + e2.message); }
     await boot();
   };
 }
@@ -171,15 +313,17 @@ async function route() {
 window.addEventListener("hashchange", () => { if (state.profile && !state.profile.must_change_password) route(); });
 
 function shell(inner) {
-  // Admin console is hidden until the admin-users edge function is deployed; account work goes through the admin meanwhile.
+  // Admin console is hidden until account management is wired up; accounts are handled from the dashboard meanwhile.
   const admin = "";
   app.innerHTML = `
     <div class="top">
-      <h1>ملفات الرحلات</h1><span class="sp"></span>
+      <h1>${esc(t("title"))}</h1><span class="sp"></span>
       ${admin}
-      <button class="btn small ghost" id="out">خروج</button>
+      ${langButton()}
+      <button class="btn small ghost" id="out">${esc(t("logout"))}</button>
     </div>
     ${inner}`;
+  wireLang(() => route());
   app.querySelector("#out").onclick = async () => { await sb.auth.signOut(); state.profile = null; renderLogin(); };
 }
 
@@ -187,14 +331,14 @@ function shell(inner) {
 async function renderFiles() {
   shell(`
     <div class="card">
-      <input id="q" placeholder="رقم الرحلة أو الريجستريشن" value="${esc(state.filter.q)}">
+      <input id="q" placeholder="${esc(t("searchPh"))}" value="${esc(state.filter.q)}">
       <div class="row" style="margin-top:10px">
         <input id="d" type="date" value="${esc(state.filter.d)}">
-        <button class="btn" id="search" style="flex:0 0 auto">بحث</button>
+        <button class="btn" id="search" style="flex:0 0 auto">${esc(t("search"))}</button>
       </div>
       <div class="msg"></div>
     </div>
-    <button class="btn" id="new" style="width:100%;margin-bottom:14px">+ فايل جديد</button>
+    <button class="btn" id="new" style="width:100%;margin-bottom:14px">${esc(t("newFile"))}</button>
     <div id="list"><div class="empty"><span class="spin"></span></div></div>`);
   const list = app.querySelector("#list");
   app.querySelector("#new").onclick = () => { location.hash = "#/new"; };
@@ -204,15 +348,15 @@ async function renderFiles() {
     list.innerHTML = '<div class="empty"><span class="spin"></span></div>';
     const { data, error } = await sb.rpc("search_files", { q: state.filter.q || null, d: state.filter.d || null });
     if (error) { list.innerHTML = `<div class="empty">${esc(error.message)}</div>`; return; }
-    if (!data.length) { list.innerHTML = '<div class="empty">مفيش فايلات مطابقة.</div>'; return; }
+    if (!data.length) { list.innerHTML = `<div class="empty">${esc(t("noMatch"))}</div>`; return; }
     list.innerHTML = data.map(f => {
       const left = daysLeft(f.expires_at);
       return `<a class="file" href="#/file/${f.id}">
         <div class="l1"><span class="no">${esc(f.flight_no)}</span><span class="reg">${esc(f.aircraft_reg)}</span></div>
         <div class="l2">
           <span>${fmtDate(f.flight_date)}</span>
-          <span class="pill">${f.docs} ورقة</span>
-          <span class="pill ${left < 30 ? "warn" : ""}">فاضل ${left} يوم</span>
+          <span class="pill">${esc(t("docs")(f.docs))}</span>
+          <span class="pill ${left < 30 ? "warn" : ""}">${esc(t("daysLeft")(left))}</span>
         </div></a>`;
     }).join("");
   };
@@ -226,28 +370,29 @@ async function renderFiles() {
 function renderNewFile() {
   shell(`
     <div class="card">
-      <h2>فايل جديد</h2>
+      <h2>${esc(t("newFileTitle"))}</h2>
       <div class="row">
-        <div><label>رقم الرحلة</label><input id="no" inputmode="numeric" placeholder="173"></div>
-        <div><label>التاريخ</label><input id="dt" type="date"></div>
+        <div><label>${esc(t("flightNo"))}</label><input id="no" inputmode="numeric" placeholder="173"></div>
+        <div><label>${esc(t("date"))}</label><input id="dt" type="date"></div>
       </div>
-      <label>الريجستريشن</label><input id="reg" placeholder="SU-BQK" style="text-transform:uppercase">
-      <label>ملاحظة (اختياري)</label><input id="note">
+      <label>${esc(t("reg"))}</label><input id="reg" placeholder="SU-BQK" style="text-transform:uppercase">
+      <label>${esc(t("noteOpt"))}</label><input id="note">
       <div class="msg"></div>
-      <button class="btn" id="save" style="width:100%;margin-top:16px">إنشاء الفايل</button>
-      <button class="linkbtn" onclick="location.hash='#/files'">رجوع</button>
+      <button class="btn" id="save" style="width:100%;margin-top:16px">${esc(t("createFile"))}</button>
+      <button class="linkbtn" id="back">${esc(t("back"))}</button>
     </div>`);
+  app.querySelector("#back").onclick = () => { location.hash = "#/files"; };
   const card = app.querySelector(".card");
   app.querySelector("#save").onclick = async () => {
     const no = app.querySelector("#no").value.trim();
     const dt = app.querySelector("#dt").value;
     const reg = app.querySelector("#reg").value.trim().toUpperCase();
-    if (!no || !dt || !reg) return msg(card, "رقم الرحلة والتاريخ والريجستريشن لازم يتكملوا.");
+    if (!no || !dt || !reg) return msg(card, t("needFileFields"));
     const btn = app.querySelector("#save"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
     const { data, error } = await sb.from("flight_files")
       .insert({ flight_no: no, flight_date: dt, aircraft_reg: reg, note: app.querySelector("#note").value.trim() || null, created_by: state.session.user.id })
       .select("id").single();
-    btn.disabled = false; btn.textContent = "إنشاء الفايل";
+    btn.disabled = false; btn.textContent = t("createFile");
     if (error) return msg(card, error.message);
     location.hash = "#/file/" + data.id;
   };
@@ -258,7 +403,7 @@ async function renderFile(id) {
   shell(`<div id="body"><div class="empty"><span class="spin"></span></div></div>`);
   const body = app.querySelector("#body");
   const { data: f, error } = await sb.from("flight_files").select("*").eq("id", id).single();
-  if (error || !f) { body.innerHTML = '<div class="empty">الفايل مش موجود.</div>'; return; }
+  if (error || !f) { body.innerHTML = `<div class="empty">${esc(t("fileMissing"))}</div>`; return; }
   const { data: docs } = await sb.from("documents")
     .select("id, storage_path, filename, mime, uploaded_at, uploaded_by, profiles:uploaded_by(display_name, username)")
     .eq("file_id", id).order("uploaded_at");
@@ -281,19 +426,20 @@ async function renderFile(id) {
         <span class="reg" style="color:var(--teal)">${esc(f.aircraft_reg)}</span>
       </div>
       <div class="l2" style="margin-top:6px;font-size:12.5px;color:var(--dim)">
-        ${fmtDate(f.flight_date)} · ${(docs || []).length} ورقة · فاضل ${daysLeft(f.expires_at)} يوم
+        ${fmtDate(f.flight_date)} · ${esc(t("docs")((docs || []).length))} · ${esc(t("daysLeft")(daysLeft(f.expires_at)))}
       </div>
       ${f.note ? `<div class="hint">${esc(f.note)}</div>` : ""}
     </div>
-    <div class="grid" id="docs">${docCards.join("") || '<div class="empty">مفيش ورق لسه.</div>'}</div>
+    <div class="grid" id="docs">${docCards.join("") || `<div class="empty">${esc(t("noDocs"))}</div>`}</div>
     <div class="card" id="upcard" style="margin-top:14px">
-      <h2>إضافة ورق</h2>
+      <h2>${esc(t("addDocs"))}</h2>
       <input id="pick" type="file" accept="image/*,application/pdf" multiple>
-      <div class="hint">صور أو PDF. الصور بتتصغّر تلقائي قبل الرفع.</div>
+      <div class="hint">${esc(t("docHint"))}</div>
       <div class="msg"></div>
       <div id="prog" class="hint"></div>
     </div>
-    <button class="linkbtn" onclick="location.hash='#/files'">رجوع للفايلات</button>`;
+    <button class="linkbtn" id="back">${esc(t("backToFiles"))}</button>`;
+  app.querySelector("#back").onclick = () => { location.hash = "#/files"; };
 
   const card = body.querySelector("#upcard");
   app.querySelector("#pick").onchange = async e => {
@@ -302,7 +448,7 @@ async function renderFile(id) {
     const prog = app.querySelector("#prog");
     let done = 0, failed = 0;
     for (const file of files) {
-      prog.textContent = `بيرفع ${done + failed + 1} من ${files.length}…`;
+      prog.textContent = t("uploading")(done + failed + 1, files.length);
       try {
         const blob = file.type.startsWith("image/") ? await shrink(file) : file;
         const ext = file.type === "application/pdf" ? "pdf" : "jpg";
@@ -318,8 +464,8 @@ async function renderFile(id) {
       } catch (err) { failed++; console.error(err); }
     }
     prog.textContent = "";
-    if (failed) msg(card, `${done} اترفعوا، ${failed} فشلوا. جرب تاني.`); 
-    else msg(card, "تم الرفع.", "ok");
+    if (failed) msg(card, t("uploadPartial")(done, failed));
+    else msg(card, t("uploadDone"), "ok");
     setTimeout(() => renderFile(id), 700);
   };
 }
@@ -345,20 +491,21 @@ function shrink(file, maxSide = 2000, quality = 0.82) {
 async function renderAdmin() {
   shell(`
     <div class="card">
-      <h2>مستخدم جديد</h2>
+      <h2>${esc(t("newUser"))}</h2>
       <div class="row">
-        <div><label>الـ ID (اسم المستخدم)</label><input id="nu" inputmode="numeric" placeholder="12345"></div>
-        <div><label>الاسم</label><input id="nn" placeholder="اسم الزميل"></div>
+        <div><label>${esc(t("idLabel"))}</label><input id="nu" inputmode="numeric" placeholder="12345"></div>
+        <div><label>${esc(t("nameLabel"))}</label><input id="nn"></div>
       </div>
-      <label>باسورد مبدئي</label><input id="np" placeholder="هيتغير أول دخول">
+      <label>${esc(t("initialPw"))}</label><input id="np">
       <div class="msg"></div>
-      <button class="btn" id="mk" style="width:100%;margin-top:14px">إنشاء الحساب</button>
+      <button class="btn" id="mk" style="width:100%;margin-top:14px">${esc(t("createAccount"))}</button>
     </div>
     <div class="card">
-      <h2>الحسابات</h2>
+      <h2>${esc(t("accounts"))}</h2>
       <div id="users"><div class="empty"><span class="spin"></span></div></div>
     </div>
-    <button class="linkbtn" onclick="location.hash='#/files'">رجوع</button>`);
+    <button class="linkbtn" id="back">${esc(t("back"))}</button>`);
+  app.querySelector("#back").onclick = () => { location.hash = "#/files"; };
 
   const call = async (body) => {
     const { data: { session } } = await sb.auth.getSession();
@@ -377,10 +524,10 @@ async function renderAdmin() {
     const username = app.querySelector("#nu").value.trim().toLowerCase();
     const name = app.querySelector("#nn").value.trim();
     const pw = app.querySelector("#np").value;
-    if (!username || !pw) return msg(card, "الـ ID والباسورد المبدئي لازم.");
+    if (!username || !pw) return msg(card, t("needUserFields"));
     try { await call({ action: "create", username, display_name: name, password: pw }); }
     catch (e) { return msg(card, e.message); }
-    msg(card, "اتعمل الحساب.", "ok");
+    msg(card, t("accountCreated"), "ok");
     app.querySelector("#nu").value = ""; app.querySelector("#nn").value = ""; app.querySelector("#np").value = "";
     loadUsers();
   };
@@ -392,15 +539,15 @@ async function renderAdmin() {
     el.innerHTML = data.map(u => `
       <div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)">
         <div style="flex:1">
-          <div style="font-size:14.5px;font-weight:600">${esc(u.username)} <span class="pill">${esc(u.role)}</span>${u.active ? "" : ' <span class="pill warn">متوقف</span>'}</div>
-          <div style="font-size:11.5px;color:var(--dim)">${esc(u.display_name || "")}${u.must_change_password ? " · لم يغيّر الباسورد" : ""}</div>
+          <div style="font-size:14.5px;font-weight:600">${esc(u.username)} <span class="pill">${esc(u.role)}</span>${u.active ? "" : ` <span class="pill warn">${esc(t("disabled"))}</span>`}</div>
+          <div style="font-size:11.5px;color:var(--dim)">${esc(u.display_name || "")}${u.must_change_password ? " · " + esc(t("notChanged")) : ""}</div>
         </div>
-        <button class="btn small ghost" data-reset="${esc(u.id)}" data-user="${esc(u.username)}">باسورد جديد</button>
-      </div>`).join("") || '<div class="empty">مفيش حسابات.</div>';
+        <button class="btn small ghost" data-reset="${esc(u.id)}" data-user="${esc(u.username)}">${esc(t("resetPw"))}</button>
+      </div>`).join("") || `<div class="empty">${esc(t("noAccounts"))}</div>`;
     el.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
-      const pw = prompt("باسورد جديد للـ " + b.dataset.user + ":");
+      const pw = prompt(t("promptReset")(b.dataset.user));
       if (!pw) return;
-      try { await call({ action: "reset", user_id: b.dataset.reset, password: pw }); alert("اتغير. هيطلب منه يغيّره أول دخول."); }
+      try { await call({ action: "reset", user_id: b.dataset.reset, password: pw }); alert(t("resetDone")); }
       catch (e) { alert(e.message); }
       loadUsers();
     });
