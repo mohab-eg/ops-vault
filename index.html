@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#07090a">
+<title>ملفات الرحلات</title>
+<style>
+  :root{
+    --bg:#07090a; --panel:#0e1416; --panel2:#121a1d; --line:#1e2b2f;
+    --ink:#eef5f5; --dim:#8fa3a6; --teal:#2dd4bf; --bad:#f87171; --warn:#fbbf24; --ok:#34d399;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif;
+    -webkit-text-size-adjust:100%;overscroll-behavior:none}
+  body{min-height:100vh;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+  .wrap{max-width:620px;margin:0 auto}
+  h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.2px}
+  h2{font-size:15px;margin:0 0 10px;font-weight:600;color:var(--dim)}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .top .sp{flex:1}
+  .btn{background:var(--teal);color:#04211d;border:0;border-radius:14px;padding:14px 16px;
+    font-size:15px;font-weight:700;font-family:inherit}
+  .btn:disabled{opacity:.5}
+  .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line);font-weight:600}
+  .btn.small{padding:9px 12px;font-size:13px;border-radius:11px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  label{display:block;font-size:12.5px;color:var(--dim);margin:12px 0 6px}
+  input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);padding:13px 14px;font-size:16px;font-family:inherit}
+  input:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:-1px}
+  .row{display:flex;gap:10px}
+  .row > *{flex:1}
+  .file{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);
+    border-radius:16px;padding:14px;margin-bottom:10px}
+  .file .l1{display:flex;align-items:baseline;gap:8px}
+  .file .no{font-size:17px;font-weight:700;letter-spacing:.3px}
+  .file .reg{font-size:13px;color:var(--teal);font-variant-numeric:tabular-nums}
+  .file .l2{margin-top:6px;font-size:12.5px;color:var(--dim);display:flex;gap:12px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11.5px;color:var(--dim)}
+  .pill.warn{border-color:rgba(251,191,36,.45);color:var(--warn)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+  .doc{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .doc img{width:100%;height:110px;object-fit:cover;display:block;background:#0a0f11}
+  .doc .pdf{height:110px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--dim)}
+  .doc .meta{padding:7px 8px;font-size:10.5px;color:var(--dim);line-height:1.5;word-break:break-word}
+  .msg{font-size:13px;line-height:1.6;border-radius:12px;padding:11px 13px;margin-top:12px;display:none}
+  .msg.show{display:block}
+  .msg.err{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.4);color:#fecaca}
+  .msg.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);color:#bbf7d0}
+  .empty{color:var(--dim);font-size:14px;text-align:center;padding:28px 10px}
+  .hint{font-size:11.5px;color:#5f7376;line-height:1.6;margin-top:8px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);
+    border-top-color:var(--ink);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .linkbtn{background:none;border:0;color:var(--teal);font-size:13px;font-family:inherit;padding:6px 0}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://fjlzdrrtslejohmtbfdy.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_8fuIkKJpEeDHwqwYW7Rqww_Tdnn94vX";
+const DOMAIN = "@ops.internal";           // usernames map to this internal domain
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+});
+
+const app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" }) : "";
+const fmtTime = t => new Date(t).toLocaleString("en-GB", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" });
+const daysLeft = d => Math.max(0, Math.ceil((new Date(d + "T23:59:59") - Date.now()) / 86400000));
+
+let state = { profile: null, session: null, files: [], filter: { q: "", d: "" } };
+
+function msg(el, text, kind) {
+  const m = el.querySelector(".msg");
+  if (!m) return;
+  m.className = "msg show " + (kind || "err");
+  m.textContent = text;
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  state.session = session;
+  if (!session) return renderLogin();
+  const { data: prof, error } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+  if (error || !prof) return renderLogin("مش قادر أقرأ بيانات الحساب. جرب تاني.");
+  state.profile = prof;
+  if (!prof.active) { await sb.auth.signOut(); return renderLogin("الحساب متوقف. كلم الأدمن."); }
+  if (prof.must_change_password) return renderChangePassword();
+  route();
+}
+
+/* ---------- login ---------- */
+function renderLogin(err) {
+  app.innerHTML = `
+    <div class="top"><h1>ملفات الرحلات</h1></div>
+    <div class="card">
+      <label>اسم المستخدم (الـ ID)</label>
+      <input id="u" autocomplete="username" inputmode="text" placeholder="مثال: 12345">
+      <label>الباسورد</label>
+      <input id="p" type="password" autocomplete="current-password" placeholder="••••••••">
+      <div class="msg ${err ? "show err" : ""}">${esc(err || "")}</div>
+      <button class="btn" id="go" style="width:100%;margin-top:16px">دخول</button>
+    </div>`;
+  const u = app.querySelector("#u"), p = app.querySelector("#p"), go = app.querySelector("#go");
+  const submit = async () => {
+    const username = u.value.trim().toLowerCase();
+    const password = p.value;
+    if (!username || !password) return msg(app.querySelector(".card"), "اكتب اليوزر والباسورد.");
+    go.disabled = true; go.innerHTML = '<span class="spin"></span>';
+    const { error } = await sb.auth.signInWithPassword({ email: username + DOMAIN, password });
+    go.disabled = false; go.textContent = "دخول";
+    if (error) return msg(app.querySelector(".card"), "اليوزر أو الباسورد غلط.");
+    await boot();
+  };
+  go.onclick = submit;
+  p.onkeydown = e => { if (e.key === "Enter") submit(); };
+  u.focus();
+}
+
+/* ---------- first login password change ---------- */
+function renderChangePassword() {
+  app.innerHTML = `
+    <div class="top"><h1>غيّر الباسورد</h1></div>
+    <div class="card">
+      <div style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-bottom:4px">
+        أول دخول لازم تحط باسورد جديد لنفسك. ٨ حروف على الأقل.
+      </div>
+      <label>الباسورد الجديد</label>
+      <input id="n1" type="password" autocomplete="new-password">
+      <label>تأكيد الباسورد</label>
+      <input id="n2" type="password" autocomplete="new-password">
+      <div class="msg"></div>
+      <button class="btn" id="go" style="width:100%;margin-top:16px">حفظ ودخول</button>
+      <button class="linkbtn" id="out">تسجيل خروج</button>
+    </div>`;
+  const card = app.querySelector(".card");
+  app.querySelector("#out").onclick = async () => { await sb.auth.signOut(); renderLogin(); };
+  app.querySelector("#go").onclick = async () => {
+    const n1 = app.querySelector("#n1").value, n2 = app.querySelector("#n2").value;
+    if (n1.length < 8) return msg(card, "الباسورد لازم ٨ حروف أو أكتر.");
+    if (n1 !== n2) return msg(card, "الباسوردين مش زي بعض.");
+    const btn = app.querySelector("#go"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+    const { error } = await sb.auth.updateUser({ password: n1 });
+    if (error) { btn.disabled = false; btn.textContent = "حفظ ودخول"; return msg(card, "مش قادر أحفظ الباسورد: " + error.message); }
+    const { error: e2 } = await sb.from("profiles").update({ must_change_password: false }).eq("id", state.session.user.id);
+    if (e2) { btn.disabled = false; btn.textContent = "حفظ ودخول"; return msg(card, "اتحفظ الباسورد بس العلم ما اتغيرش: " + e2.message); }
+    await boot();
+  };
+}
+
+/* ---------- router ---------- */
+async function route() {
+  const h = location.hash.replace(/^#\/?/, "");
+  if (h.startsWith("file/")) return renderFile(h.slice(5));
+  if (h === "admin" && state.profile.role === "admin") return renderAdmin();
+  if (h === "new") return renderNewFile();
+  return renderFiles();
+}
+window.addEventListener("hashchange", () => { if (state.profile && !state.profile.must_change_password) route(); });
+
+function shell(inner) {
+  const admin = state.profile.role === "admin" ? `<a class="btn small ghost" href="#/admin" style="text-decoration:none">الإدارة</a>` : "";
+  app.innerHTML = `
+    <div class="top">
+      <h1>ملفات الرحلات</h1><span class="sp"></span>
+      ${admin}
+      <button class="btn small ghost" id="out">خروج</button>
+    </div>
+    ${inner}`;
+  app.querySelector("#out").onclick = async () => { await sb.auth.signOut(); state.profile = null; renderLogin(); };
+}
+
+/* ---------- files list ---------- */
+async function renderFiles() {
+  shell(`
+    <div class="card">
+      <input id="q" placeholder="رقم الرحلة أو الريجستريشن" value="${esc(state.filter.q)}">
+      <div class="row" style="margin-top:10px">
+        <input id="d" type="date" value="${esc(state.filter.d)}">
+        <button class="btn" id="search" style="flex:0 0 auto">بحث</button>
+      </div>
+      <div class="msg"></div>
+    </div>
+    <button class="btn" id="new" style="width:100%;margin-bottom:14px">+ فايل جديد</button>
+    <div id="list"><div class="empty"><span class="spin"></span></div></div>`);
+  const list = app.querySelector("#list");
+  app.querySelector("#new").onclick = () => { location.hash = "#/new"; };
+  const doSearch = async () => {
+    state.filter.q = app.querySelector("#q").value.trim();
+    state.filter.d = app.querySelector("#d").value;
+    list.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+    const { data, error } = await sb.rpc("search_files", { q: state.filter.q || null, d: state.filter.d || null });
+    if (error) { list.innerHTML = `<div class="empty">${esc(error.message)}</div>`; return; }
+    if (!data.length) { list.innerHTML = '<div class="empty">مفيش فايلات مطابقة.</div>'; return; }
+    list.innerHTML = data.map(f => {
+      const left = daysLeft(f.expires_at);
+      return `<a class="file" href="#/file/${f.id}">
+        <div class="l1"><span class="no">${esc(f.flight_no)}</span><span class="reg">${esc(f.aircraft_reg)}</span></div>
+        <div class="l2">
+          <span>${fmtDate(f.flight_date)}</span>
+          <span class="pill">${f.docs} ورقة</span>
+          <span class="pill ${left < 30 ? "warn" : ""}">فاضل ${left} يوم</span>
+        </div></a>`;
+    }).join("");
+  };
+  app.querySelector("#search").onclick = doSearch;
+  app.querySelector("#q").onkeydown = e => { if (e.key === "Enter") doSearch(); };
+  app.querySelector("#d").onchange = doSearch;
+  doSearch();
+}
+
+/* ---------- new file ---------- */
+function renderNewFile() {
+  shell(`
+    <div class="card">
+      <h2>فايل جديد</h2>
+      <div class="row">
+        <div><label>رقم الرحلة</label><input id="no" inputmode="numeric" placeholder="173"></div>
+        <div><label>التاريخ</label><input id="dt" type="date"></div>
+      </div>
+      <label>الريجستريشن</label><input id="reg" placeholder="SU-BQK" style="text-transform:uppercase">
+      <label>ملاحظة (اختياري)</label><input id="note">
+      <div class="msg"></div>
+      <button class="btn" id="save" style="width:100%;margin-top:16px">إنشاء الفايل</button>
+      <button class="linkbtn" onclick="location.hash='#/files'">رجوع</button>
+    </div>`);
+  const card = app.querySelector(".card");
+  app.querySelector("#save").onclick = async () => {
+    const no = app.querySelector("#no").value.trim();
+    const dt = app.querySelector("#dt").value;
+    const reg = app.querySelector("#reg").value.trim().toUpperCase();
+    if (!no || !dt || !reg) return msg(card, "رقم الرحلة والتاريخ والريجستريشن لازم يتكملوا.");
+    const btn = app.querySelector("#save"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+    const { data, error } = await sb.from("flight_files")
+      .insert({ flight_no: no, flight_date: dt, aircraft_reg: reg, note: app.querySelector("#note").value.trim() || null, created_by: state.session.user.id })
+      .select("id").single();
+    btn.disabled = false; btn.textContent = "إنشاء الفايل";
+    if (error) return msg(card, error.message);
+    location.hash = "#/file/" + data.id;
+  };
+}
+
+/* ---------- one file ---------- */
+async function renderFile(id) {
+  shell(`<div id="body"><div class="empty"><span class="spin"></span></div></div>`);
+  const body = app.querySelector("#body");
+  const { data: f, error } = await sb.from("flight_files").select("*").eq("id", id).single();
+  if (error || !f) { body.innerHTML = '<div class="empty">الفايل مش موجود.</div>'; return; }
+  const { data: docs } = await sb.from("documents")
+    .select("id, storage_path, filename, mime, uploaded_at, uploaded_by, profiles:uploaded_by(display_name, username)")
+    .eq("file_id", id).order("uploaded_at");
+
+  const docCards = await Promise.all((docs || []).map(async d => {
+    let inner = '<div class="pdf">PDF</div>';
+    if ((d.mime || "").startsWith("image/")) {
+      const { data: signed } = await sb.storage.from("docs").createSignedUrl(d.storage_path, 3600);
+      inner = `<img src="${signed ? signed.signedUrl : ""}" alt="">`;
+    }
+    const who = d.profiles ? (d.profiles.display_name || d.profiles.username) : "—";
+    return `<div class="doc">${inner}
+      <div class="meta">${esc(who)}<br>${fmtTime(d.uploaded_at)}</div></div>`;
+  }));
+
+  body.innerHTML = `
+    <div class="card">
+      <div class="l1" style="display:flex;gap:8px;align-items:baseline">
+        <span class="no" style="font-size:20px;font-weight:700">${esc(f.flight_no)}</span>
+        <span class="reg" style="color:var(--teal)">${esc(f.aircraft_reg)}</span>
+      </div>
+      <div class="l2" style="margin-top:6px;font-size:12.5px;color:var(--dim)">
+        ${fmtDate(f.flight_date)} · ${(docs || []).length} ورقة · فاضل ${daysLeft(f.expires_at)} يوم
+      </div>
+      ${f.note ? `<div class="hint">${esc(f.note)}</div>` : ""}
+    </div>
+    <div class="grid" id="docs">${docCards.join("") || '<div class="empty">مفيش ورق لسه.</div>'}</div>
+    <div class="card" style="margin-top:14px">
+      <h2>إضافة ورق</h2>
+      <input id="pick" type="file" accept="image/*,application/pdf" multiple>
+      <div class="hint">صور أو PDF. الصور بتتصغّر تلقائي قبل الرفع.</div>
+      <div class="msg"></div>
+      <div id="prog" class="hint"></div>
+    </div>
+    <button class="linkbtn" onclick="location.hash='#/files'">رجوع للفايلات</button>`;
+
+  const card = body.querySelector(".card:last-of-type");
+  app.querySelector("#pick").onchange = async e => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    const prog = app.querySelector("#prog");
+    let done = 0, failed = 0;
+    for (const file of files) {
+      prog.textContent = `بيرفع ${done + failed + 1} من ${files.length}…`;
+      try {
+        const blob = file.type.startsWith("image/") ? await shrink(file) : file;
+        const ext = file.type === "application/pdf" ? "pdf" : "jpg";
+        const path = `${f.id}/${crypto.randomUUID()}.${ext}`;
+        const up = await sb.storage.from("docs").upload(path, blob, { contentType: blob.type || file.type, upsert: false });
+        if (up.error) throw up.error;
+        const ins = await sb.from("documents").insert({
+          file_id: f.id, storage_path: path, filename: file.name,
+          mime: blob.type || file.type, bytes: blob.size, uploaded_by: state.session.user.id
+        });
+        if (ins.error) throw ins.error;
+        done++;
+      } catch (err) { failed++; console.error(err); }
+    }
+    prog.textContent = "";
+    if (failed) msg(card, `${done} اترفعوا، ${failed} فشلوا. جرب تاني.`); 
+    else msg(card, "تم الرفع.", "ok");
+    setTimeout(() => renderFile(id), 700);
+  };
+}
+
+function shrink(file, maxSide = 2000, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      c.toBlob(b => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error("compress failed")); }, "image/jpeg", quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image load failed")); };
+    img.src = url;
+  });
+}
+
+/* ---------- admin ---------- */
+async function renderAdmin() {
+  shell(`
+    <div class="card">
+      <h2>مستخدم جديد</h2>
+      <div class="row">
+        <div><label>الـ ID (اسم المستخدم)</label><input id="nu" inputmode="numeric" placeholder="12345"></div>
+        <div><label>الاسم</label><input id="nn" placeholder="اسم الزميل"></div>
+      </div>
+      <label>باسورد مبدئي</label><input id="np" placeholder="هيتغير أول دخول">
+      <div class="msg"></div>
+      <button class="btn" id="mk" style="width:100%;margin-top:14px">إنشاء الحساب</button>
+    </div>
+    <div class="card">
+      <h2>الحسابات</h2>
+      <div id="users"><div class="empty"><span class="spin"></span></div></div>
+    </div>
+    <button class="linkbtn" onclick="location.hash='#/files'">رجوع</button>`);
+
+  const call = async (body) => {
+    const { data: { session } } = await sb.auth.getSession();
+    const res = await fetch(SUPABASE_URL + "/functions/v1/admin-users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token, apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify(body)
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || ("HTTP " + res.status));
+    return json;
+  };
+
+  const card = app.querySelector(".card");
+  app.querySelector("#mk").onclick = async () => {
+    const username = app.querySelector("#nu").value.trim().toLowerCase();
+    const name = app.querySelector("#nn").value.trim();
+    const pw = app.querySelector("#np").value;
+    if (!username || !pw) return msg(card, "الـ ID والباسورد المبدئي لازم.");
+    try { await call({ action: "create", username, display_name: name, password: pw }); }
+    catch (e) { return msg(card, e.message); }
+    msg(card, "اتعمل الحساب.", "ok");
+    app.querySelector("#nu").value = ""; app.querySelector("#nn").value = ""; app.querySelector("#np").value = "";
+    loadUsers();
+  };
+
+  async function loadUsers() {
+    const el = app.querySelector("#users");
+    const { data, error } = await sb.from("profiles").select("id, username, display_name, role, active, must_change_password, created_at").order("created_at", { ascending: false });
+    if (error) { el.innerHTML = `<div class="empty">${esc(error.message)}</div>`; return; }
+    el.innerHTML = data.map(u => `
+      <div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)">
+        <div style="flex:1">
+          <div style="font-size:14.5px;font-weight:600">${esc(u.username)} <span class="pill">${esc(u.role)}</span>${u.active ? "" : ' <span class="pill warn">متوقف</span>'}</div>
+          <div style="font-size:11.5px;color:var(--dim)">${esc(u.display_name || "")}${u.must_change_password ? " · لم يغيّر الباسورد" : ""}</div>
+        </div>
+        <button class="btn small ghost" data-reset="${esc(u.id)}" data-user="${esc(u.username)}">باسورد جديد</button>
+      </div>`).join("") || '<div class="empty">مفيش حسابات.</div>';
+    el.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
+      const pw = prompt("باسورد جديد للـ " + b.dataset.user + ":");
+      if (!pw) return;
+      try { await call({ action: "reset", user_id: b.dataset.reset, password: pw }); alert("اتغير. هيطلب منه يغيّره أول دخول."); }
+      catch (e) { alert(e.message); }
+      loadUsers();
+    });
+  }
+  loadUsers();
+}
+
+boot();
+</script>
+</body>
+</html>
